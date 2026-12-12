@@ -2,10 +2,12 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<title>Suivi muscu</title>
+<title>Level Up</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Muscu">
+<link rel="apple-touch-icon" sizes="180x180" href="levelup-icon-180.png?v=2">
+<link rel="icon" type="image/png" href="levelup-icon-180.png?v=2">
+<meta name="apple-mobile-web-app-title" content="Level Up">
 <meta name="claude:search" content="Application de suivi de séances de renforcement musculaire pour smartphone. On choisit la séance A ou B, on saisit poids et répétitions de chaque série, un minuteur gère le repos, et l’historique est conservé. Proche d’un carnet d’entraînement ou d’une appli de type Strong.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
@@ -140,7 +142,7 @@ function coach(p){const l=last(p.id);if(!l)return null;const[lo,hi]=rng(p),all=l
 const wk=()=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7);return sessions.filter(s=>s.date>=d.getTime()).length};
 function home(){
  const ls=sessions.length?sessions[sessions.length-1].type:null,sug=ls==="A"?"B":"A",n=wk();
- let h=`<h1>Suivi muscu</h1><p class="mute">Cette semaine : ${n} séance${n>1?"s":""} sur 3 ${[1,2,3].map(i=>`<span class="dot ${i<=n?"on":""}"></span>`).join("")}</p>`;
+ let h=`<h1>Level Up</h1><p class="mute">Cette semaine : ${n} séance${n>1?"s":""} sur 3 ${[1,2,3].map(i=>`<span class="dot ${i<=n?"on":""}"></span>`).join("")}</p>`;
  {const dd=lastExp?Math.floor((Date.now()-lastExp)/864e5):null;if(sessions.length&&(lastExp?dd>=30:sessions.length>=3))h+=`<div class="coach">💾 ${lastExp?"Dernier export il y a "+dd+" jours":"Aucun export pour l’instant"} : pensez à sauvegarder. <button class="btn sm" data-act="export">Exporter</button></div>`}
  h+=`<h2>Durée de la séance</h2><div class="chips">${[30,40,50,60,70,80,90].map(m=>`<button class="chip ${m===dur?"on":""}" data-act="dur" data-m="${m}">${dl(m)}</button>`).join("")}</div>`;
  ["A","B"].forEach(t=>{const L=fit(t,dur);h+=`<button class="big ${t===sug?"sug":""}" data-act="start" data-t="${t}"><b>Séance ${t}</b>${t===sug?'<span class="tag">suggérée</span>':""}<br><span class="mute">≈ ${Math.round(tm(L)/60)} min · ${L.length} exercices<br>${L.map(p=>EX[p.id][0].split(" (")[0]).join(", ")}</span></button>`});
