@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Suivi muscu</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Muscu">
+<meta name="claude:search" content="Application de suivi de séances de renforcement musculaire pour smartphone. On choisit la séance A ou B, on saisit poids et répétitions de chaque série, un minuteur gère le repos, et l’historique est conservé. Proche d’un carnet d’entraînement ou d’une appli de type Strong.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f4f5f1;--card:#fff;--ink:#1b2420;--mute:#66726b;--line:#dde2dc;--acc:#2f6b57;--acc-ink:#fff;--hi:#d8f26a;--hi-ink:#1b2420;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#141a17;--card:#1e2723;--ink:#eef3ee;--mute:#9aa8a0;--line:#2f3b35;--acc:#7fcfae;--acc-ink:#102019;--hi:#d8f26a;--hi-ink:#1b2420}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#141a17;--card:#1e2723;--ink:#eef3ee;--mute:#9aa8a0;--line:#2f3b35;--acc:#7fcfae;--acc-ink:#102019}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Avenir Next","Segoe UI",system-ui,sans-serif;padding-bottom:110px}
+main{max-width:560px;margin:0 auto;padding:16px}
+h1{font-size:28px;margin:8px 0 2px;letter-spacing:-.02em}
+h2{font-size:18px;margin:22px 0 8px}
+.mute{color:var(--mute);font-size:14px}
+button{font:inherit;color:inherit;cursor:pointer}
+.big{width:100%;display:block;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px;margin:10px 0}
+.big b{font-size:20px}
+.big.sug{border-color:var(--acc)}
+.tag{background:var(--hi);color:var(--hi-ink);border-radius:99px;padding:2px 10px;font-size:13px;font-weight:700;margin-left:8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
+.card h3{margin:0;font-size:17px}
+.row{display:grid;grid-template-columns:28px 1fr 1fr 48px;gap:8px;align-items:center;margin-top:8px}
+.row .n{color:var(--mute);text-align:center}
+input{width:100%;font:inherit;font-size:18px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);text-align:center}
+.ck{height:44px;border-radius:10px;border:2px solid var(--line);background:transparent;font-size:20px}
+.row.ok .ck{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.row.ok input{opacity:.6}
+.lbl{font-size:12px;color:var(--mute);text-align:center}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.btn{border:0;border-radius:12px;padding:12px 16px;background:var(--acc);color:var(--acc-ink);font-weight:700}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink);font-weight:500}
+.ss{border-left:4px solid var(--hi);padding-left:10px}
+.hist{border-top:1px solid var(--line);padding:10px 0}
+#timer{position:fixed;left:0;right:0;bottom:0;background:var(--ink);color:var(--bg);padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));display:none;align-items:center;justify-content:space-between;gap:8px}
+#timer.on{display:flex}
+#timer.end{background:var(--hi);color:var(--hi-ink)}
+#tt{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}
+#timer button{background:rgba(127,127,127,.3);border:0;border-radius:10px;padding:10px 12px;font-weight:700}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<div id="timer"><div><div class="mute" style="color:inherit;opacity:.7">Repos</div><div id="tt">0:00</div></div><div><button id="m15">−15 s</button> <button id="p15">+15 s</button> <button id="skip">Passer</button></div></div>
+<script>
+const EX={
+hip:["Hip thrust (machine)","Grand fessier, ischios"],
+squat:["Squat à la barre libre","Quadriceps, fessiers, gainage"],
+rdl:["Soulevé de terre roumain (haltères)","Ischios, fessiers, lombaires"],
+leg:["Presse à cuisses","Quadriceps, fessiers"],
+abd:["Abducteurs (machine)","Moyen fessier"],
+row:["Rowing assis (machine)","Grand dorsal, rhomboïdes, biceps"],
+ohp:["Développé épaules (machine)","Deltoïdes, triceps"],
+curl:["Curl biceps (haltères)","Biceps"],
+tri:["Extension triceps au-dessus de la tête (haltère)","Triceps, long chef"],
+pal:["Pallof press (poulie)","Abdominaux profonds, obliques"],
+dead:["Dead bug","Abdominaux profonds"],
+plank:["Planche","Gainage global"]};
+const common=[{id:"row",s:3,r:"8-12",rest:90},{id:"ohp",s:3,r:"8-12",rest:90},{id:"curl",s:3,r:"10-12",ss:1},{id:"tri",s:3,r:"10-12",rest:75}];
+const PROG={
+A:[{id:"hip",s:4,r:"8-12",rest:120},{id:"squat",s:3,r:"6-10",rest:150},{id:"abd",s:3,r:"12-15",rest:75},...common,{id:"pal",s:3,r:"10 par côté",rest:45}],
+B:[{id:"hip",s:3,r:"8-12",rest:120},{id:"rdl",s:3,r:"8-12",rest:120},{id:"leg",s:3,r:"10-12",rest:120},...common,{id:"dead",s:3,r:"8 par côté",rest:45},{id:"plank",s:2,r:"30-45 s",rest:45}]};
+const mem={};
+const st={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return k in mem?mem[k]:d}},
+set(k,v){mem[k]=v;try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let sessions=st.get("sessions",[]),draft=st.get("draft",null);
+const $=s=>document.querySelector(s),app=$("#app");
+const fmt=d=>new Date(d).toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"});
+function last(id){for(let i=sessions.length-1;i>=0;i--){const e=sessions[i].ex[id];if(e&&e.length)return e}return null}
+function start(t){
+ const ex={};
+ PROG[t].forEach(p=>{const l=last(p.id);ex[p.id]=Array.from({length:p.s},(_,i)=>{const b=l&&(l[i]||l[l.length-1]);return{w:b?b.w:"",r:b?b.r:"",ok:0}})});
+ draft={type:t,start:Date.now(),ex};st.set("draft",draft);render()}
+function home(){
+ const ls=sessions.length?sessions[sessions.length-1].type:null,sug=ls?(ls==="A"?"B":"A"):"A";
+ let h=`<h1>Suivi muscu</h1><p class="mute">${sessions.length} séance${sessions.length>1?"s":""} enregistrée${sessions.length>1?"s":""}</p>`;
+ if(draft)h+=`<button class="big sug" data-act="resume"><b>Reprendre la séance ${draft.type}</b><br><span class="mute">Commencée ${fmt(draft.start)}</span></button>`;
+ ["A","B"].forEach(t=>{h+=`<button class="big ${t===sug?"sug":""}" data-act="start" data-t="${t}"><b>Séance ${t}</b>${t===sug?'<span class="tag">suggérée</span>':""}<br><span class="mute">${PROG[t].map(p=>EX[p.id][0].split(" (")[0]).join(", ")}</span></button>`});
+ h+=`<h2>Historique</h2>`;
+ if(!sessions.length)h+=`<p class="mute">Aucune séance pour l’instant. Lancez la séance A pour commencer.</p>`;
+ sessions.slice().reverse().slice(0,15).forEach(s=>{
+  const vol=Object.values(s.ex).flat().filter(x=>x.ok).length;
+  h+=`<div class="hist"><b>Séance ${s.type}</b> · ${fmt(s.date)}<br><span class="mute">${vol} séries validées</span></div>`});
+ h+=`<h2>Sauvegarde</h2><p class="mute">Les données restent sur cet iPhone. Exportez-les de temps en temps.</p><button class="btn ghost" data-act="export">Exporter</button> <button class="btn ghost" data-act="import">Importer</button><input type="file" id="file" accept=".json" hidden>`;
+ return h}
+function sess(){
+ let h=`<div class="top"><div><h1>Séance ${draft.type}</h1><span class="mute">${fmt(draft.start)}</span></div><button class="btn" data-act="finish">Terminer</button></div>`;
+ PROG[draft.type].forEach(p=>{
+  const l=last(p.id),sets=draft.ex[p.id],u=p.r.includes(" s")?"s":"reps";
+  h+=`<div class="card ${p.ss||PROG[draft.type].find(q=>q.id==="tri"&&p.id==="tri")?"ss":""}"><h3>${EX[p.id][0]}</h3><span class="mute">${EX[p.id][1]} · ${p.s} × ${p.r}${p.ss?" · superset avec triceps":""}${l?"":" · première fois : saisissez vos charges"}</span>
+  <div class="row"><span></span><span class="lbl">kg</span><span class="lbl">${u}</span><span></span></div>`;
+  sets.forEach((x,i)=>{h+=`<div class="row ${x.ok?"ok":""}"><span class="n">${i+1}</span><input inputmode="decimal" data-id="${p.id}" data-i="${i}" data-k="w" value="${x.w}" placeholder="0"><input inputmode="numeric" data-id="${p.id}" data-i="${i}" data-k="r" value="${x.r}" placeholder="0"><button class="ck" data-act="ck" data-id="${p.id}" data-i="${i}" aria-label="Valider la série ${i+1}">✓</button></div>`});
+  h+=`</div>`});
+ return h}
+function render(){app.innerHTML=draft?sess():home()}
+let tEnd=0,tick=null,wl=null,ac=null;
+function beep(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.connect(g);g.connect(ac.destination);o.frequency.value=880;g.gain.value=.25;o.start();o.stop(ac.currentTime+.4)}catch(e){}try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}
+function startTimer(s){tEnd=Date.now()+s*1000;$("#timer").className="on";clearInterval(tick);tick=setInterval(upd,250);upd();
+ try{navigator.wakeLock&&navigator.wakeLock.request("screen").then(l=>wl=l).catch(()=>{})}catch(e){}}
+function upd(){const r=Math.ceil((tEnd-Date.now())/1000);
+ if(r>0){$("#tt").textContent=Math.floor(r/60)+":"+String(r%60).padStart(2,"0")}
+ else{clearInterval(tick);$("#tt").textContent="C’est reparti !";$("#timer").className="on end";beep();setTimeout(stopTimer,6000)}}
+function stopTimer(){clearInterval(tick);$("#timer").className="";try{wl&&wl.release();wl=null}catch(e){}}
+$("#m15").onclick=()=>{tEnd-=15000;upd()};$("#p15").onclick=()=>{tEnd+=15000;upd()};$("#skip").onclick=stopTimer;
+app.addEventListener("input",e=>{const t=e.target;if(t.dataset.k){draft.ex[t.dataset.id][t.dataset.i][t.dataset.k]=t.value.replace(",",".");st.set("draft",draft)}});
+app.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b)return;const a=b.dataset.act;
+ if(a==="start"){ac=ac||null;try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(x){}start(b.dataset.t)}
+ else if(a==="resume")render();
+ else if(a==="ck"){const x=draft.ex[b.dataset.id][b.dataset.i];x.ok=x.ok?0:1;st.set("draft",draft);
+  const p=PROG[draft.type].find(q=>q.id===b.dataset.id);render();if(x.ok&&!p.ss)startTimer(p.rest);if(!x.ok)stopTimer()}
+ else if(a==="finish"){const n=Object.values(draft.ex).flat().filter(x=>x.ok).length;
+  if(n){const ex={};for(const k in draft.ex)ex[k]=draft.ex[k].filter(x=>x.ok).map(x=>({w:parseFloat(x.w)||0,r:parseFloat(x.r)||0,ok:1}));
+   sessions.push({date:Date.now(),type:draft.type,ex});st.set("sessions",sessions)}
+  draft=null;st.set("draft",null);stopTimer();render();window.scrollTo(0,0)}
+ else if(a==="export"){const u=URL.createObjectURL(new Blob([JSON.stringify(sessions)],{type:"application/json"}));const l=document.createElement("a");l.href=u;l.download="muscu-"+new Date().toISOString().slice(0,10)+".json";l.click()}
+ else if(a==="import")$("#file").click()});
+app.addEventListener("change",e=>{if(e.target.id==="file"){const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{const d=JSON.parse(t);if(Array.isArray(d)){sessions=d;st.set("sessions",d);render()}}catch(x){alert("Fichier illisible.")}})}});
+render();
+</script>
+</body>
+</html>
